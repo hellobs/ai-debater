@@ -31,7 +31,7 @@ import {
 import { cardFor, isAdoptable } from './adopt'
 import { citeBar, packNote } from './citeBar'
 import { BUDGET_PRESETS } from './types'
-import PrepView from './prep/PrepView'
+import { PREP_TABS, PrepBody, PrepNav, type PrepTab } from './prep/PrepView'
 import { loadLiveState, saveLiveState } from './liveStateStore'
 import { findSaved, getLast, toPatch } from './upstreamStore'
 import type {
@@ -652,6 +652,9 @@ export default function App() {
     setMode(m)
     try { localStorage.setItem('debater.mode', m) } catch { /* 隐私模式忽略 */ }
   }
+  /** 备赛板块：导航在左栏、内容在主区，状态由 App 持有以便两处共享 */
+  const [prepTab, setPrepTab] = useState<PrepTab>('split')
+  const prepTitle = PREP_TABS.find((t) => t.k === prepTab)?.label ?? '备赛'
   /** 每次「打开会话」递增：让 SettingsPanel 的菜单必然回到现场输入（即使同一会话重复打开） */
   const [sessionNonce, setSessionNonce] = useState(0)
   /** 三分钟上手指南（备赛分支）：现场分支的弹过一次后这里不再自动弹 */
@@ -735,18 +738,15 @@ export default function App() {
             <button onClick={() => switchMode('live')}>现场模式</button>
             <button className="on" onClick={() => switchMode('prep')}>备赛模式</button>
           </div>
-          <PrepView />
+          <PrepNav tab={prepTab} onTab={setPrepTab} />
           <GuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
         </aside>
         <main className="board">
           <div className="board-bar">
-            <span className="board-title">备赛 · {(() => { const s = health?.brand ?? '辩手参谋台'; return s })()}</span>
+            <span className="board-title">备赛 · {prepTitle}</span>
           </div>
-          <div className="prep-reserved">
-            <div className="prep-reserved-mark">辩</div>
-            <p style={{ margin: 0 }}>
-              备赛板块在左侧操作；此区域预留给<b>「材料对照视图」</b>（后续版本）。
-            </p>
+          <div className="prep-main">
+            <PrepBody tab={prepTab} onTab={setPrepTab} />
           </div>
         </main>
       </div>

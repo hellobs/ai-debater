@@ -1,4 +1,4 @@
-/** 备赛模式容器：四个板块的子导航与切换。 */
+/** 备赛模式容器：板块导航（左栏）与内容（主区）分开放置，tab 状态由 App 持有。 */
 import { useEffect, useRef, useState } from 'react'
 import { ARENA_QUESTIONS } from './engine'
 import { AutoDebateView } from './AutoDebateView'
@@ -7,7 +7,7 @@ import { LibraryView } from './LibraryView'
 import { SparringView } from './SparringView'
 import { SplitView } from './SplitView'
 
-const TABS = [
+export const PREP_TABS = [
   { k: 'split', label: '拆题台' },
   { k: 'draft', label: '稿件生成' },
   { k: 'arena', label: '攻防演练' },
@@ -15,31 +15,43 @@ const TABS = [
   { k: 'sparring', label: '人机对练' },
   { k: 'auto', label: '自动辩论' },
 ] as const
-type TabKey = (typeof TABS)[number]['k']
+export type PrepTab = (typeof PREP_TABS)[number]['k']
 
-export default function PrepView() {
-  const [tab, setTab] = useState<TabKey>('split')
+/** 左栏板块导航 */
+export function PrepNav({ tab, onTab }: { tab: PrepTab; onTab: (t: PrepTab) => void }) {
+  return (
+    <div className="prep-nav" role="tablist" aria-label="备赛板块">
+      {PREP_TABS.map((t) => (
+        <button
+          key={t.k}
+          role="tab"
+          aria-selected={tab === t.k}
+          className={tab === t.k ? 'on' : ''}
+          onClick={() => onTab(t.k)}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** 主区板块内容。挂载时监听两个交接事件（素材库送稿件 / 数据三连送对练）自动切板块。 */
+export function PrepBody({ tab, onTab }: { tab: PrepTab; onTab: (t: PrepTab) => void }) {
   // 素材库「送入稿件」→ 自动跳到稿件生成（DraftView 挂载时取走 localStorage 交接）
   // 拆题台「数据三连 → 送入对练」→ 自动跳到人机对练（同款交接模式）
   useEffect(() => {
-    const goDraft = () => setTab('draft')
-    const goSparring = () => setTab('sparring')
+    const goDraft = () => onTab('draft')
+    const goSparring = () => onTab('sparring')
     window.addEventListener('debater.prep-handoff', goDraft)
     window.addEventListener('debater.sparring-handoff', goSparring)
     return () => {
       window.removeEventListener('debater.prep-handoff', goDraft)
       window.removeEventListener('debater.sparring-handoff', goSparring)
     }
-  }, [])
+  }, [onTab])
   return (
     <div className="prep">
-      <div className="prep-nav">
-        {TABS.map((t) => (
-          <button key={t.k} className={tab === t.k ? 'on' : ''} onClick={() => setTab(t.k)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
       {tab === 'split' && <SplitView />}
       {tab === 'draft' && <DraftView />}
       {tab === 'arena' && <ArenaView />}

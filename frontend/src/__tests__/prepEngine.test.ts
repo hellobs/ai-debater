@@ -85,4 +85,19 @@ describe('立论引擎', () => {
   it('matchBank 大小写不敏感', () => {
     expect(matchBank('金钱是万恶之源吗')).not.toBeNull()
   })
+  it('题库里缺 q（金句）的条目不能把 engine 打崩', () => {
+    // 回归：AI 与就业 / AI 与教育 / 隐私与便利 / 算法与创作 四条没有 q 字段，
+    // 原先 s.q.slice() 抛 TypeError，拆题台整页白屏
+    for (const name of ['AI 与就业', 'AI 与教育', '隐私与便利', '算法与创作']) {
+      for (const side of ['pro', 'con'] as const) {
+        const r = engine(name, side, 'value')
+        expect(r.src).toContain('内置辩题库')
+        expect(Array.isArray(r.quotes)).toBe(true)
+      }
+    }
+  })
+  it('泛词不换题：含 AI 的著作权辩题不错配到「AI 与就业」', () => {
+    expect(matchBank('AI 生成内容是否应享有著作权')).toBeNull()
+    expect(matchBank('AI 对就业的影响')?.name).toBe('AI 与就业')
+  })
 })

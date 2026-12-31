@@ -899,10 +899,10 @@ code {
   background: var(--surface); color: var(--accent); font-weight: 600;
   box-shadow: 0 1px 2px rgba(0,0,0,.08);
 }
-/* 六个子板块装不进侧栏单行（v1.9.0 起）：改为 3+3 网格——
-   整颗按钮换行（不词中断字），两行对称，不做 5+1 的孤行 */
-.prep-nav { display: grid; grid-template-columns: repeat(3, 1fr); }
-.prep-nav button { white-space: nowrap; text-align: center; }
+/* 六个子板块：导航已搬到左栏竖排（内容在主区），一列看全比 3+3 小格更像侧栏 */
+.prep-nav { display: flex; flex-direction: column; gap: 2px; }
+.prep-nav button { flex: none; white-space: nowrap; text-align: left; padding: 8px 12px; }
+.prep-nav button:not(.on):hover { color: var(--text); background: var(--surface); }
 .prep-card {
   background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
   padding: 14px 16px; margin-bottom: 12px;
@@ -1033,30 +1033,49 @@ code {
   body:has(.onepager[open]) .onepager { position: absolute; inset: 0; border: none; }
 }
 
-/* 备赛右侧预留区：从一句干巴巴的提示升级为居中的视觉锚点 */
-.prep-reserved {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  color: var(--text-dim);
-  text-align: center;
-  padding: 24px;
+/* 备赛主区：板块内容在右侧主区（原先挤在 356px 左栏、右侧空着预留区） */
+.prep-main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 4px 16px 0;
 }
-.prep-reserved-mark {
-  font-family: var(--font-serif);
-  font-size: 56px;
-  color: var(--line);
-  user-select: none;
-  line-height: 1;
-}
-.prep-reserved b { color: var(--accent); font-weight: 500; }
+/* 阅读栏限宽：宽屏下表单/结果不横跨整页，行长与现场模式的结果区一致 */
+.prep-main > .prep { max-width: 940px; }
+/* 稿件材料表单：宽屏两列，避免 7 个短字段单列拉成又长又空的一竖条 */
+.prep-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+@media (max-width: 900px) { .prep-form-grid { grid-template-columns: 1fr; } }
+/* 备赛卡片里的可编辑字段：透明边框只适合参谋列（悬停才显），
+   材料表单要一眼看得出哪里能写 */
+.prep-card .field-input { border-color: var(--line); background: var(--surface); }
+.prep-card .field-label { font-size: 12px; }
 
 /* 图标按钮：board-bar 低频工具收敛为图标（悬停见说明） */
 .icon-btn {
   min-width: 28px;
   padding: 2px 6px;
   text-align: center;
+}
+
+/* 渲染错误兜底页：组件崩溃时显示原因与恢复按钮，而不是整页白屏 */
+.crash {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+.crash-card {
+  max-width: 560px;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px 24px;
+}
+.crash-card h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  color: var(--warn);
 }

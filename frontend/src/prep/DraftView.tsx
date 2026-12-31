@@ -245,9 +245,11 @@ export function DraftView() {
       </Section>
 
       <Section title="材料（可直接改）">
-        {FIELDS.map((k) => (
-          <Editable key={k} label={LABELS[k]} value={form[k]} rows={k === 'def' || k === 'std' ? 2 : 3} onChange={setField(k)} />
-        ))}
+        <div className="prep-form-grid">
+          {FIELDS.map((k) => (
+            <Editable key={k} label={LABELS[k]} value={form[k]} rows={k === 'def' || k === 'std' ? 2 : 3} onChange={setField(k)} />
+          ))}
+        </div>
       </Section>
 
       <Section title="稿件预览">

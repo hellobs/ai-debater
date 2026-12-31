@@ -13,8 +13,11 @@ export type TopicType = 'value' | 'fact' | 'policy'
 export interface BankEntry {
   name: string
   k: string[]
-  pro: { def: string; std: string; pts: string[]; val: string; q: string[] }
-  con: { def: string; std: string; pts: string[]; val: string; q: string[] }
+  // q（金句）是可选字段：后补的 4 条目（AI 与就业 / AI 与教育 / 隐私与便利 /
+  // 算法与创作）没有录金句，写死必填会让 engine() 在 .slice() 处抛 TypeError、
+  // 拆题台整页白屏。缺省时回退到通用金句库 matchQuotes()。
+  pro: { def: string; std: string; pts: string[]; val: string; q?: string[] }
+  con: { def: string; std: string; pts: string[]; val: string; q?: string[] }
 }
 export interface ThemeEntry {
   name: string
@@ -138,9 +141,27 @@ export function claimOf(t: string, side: Side): string {
 }
 
 // ---------------- 匹配 ----------------
+/** 泛词：谁都能带一句，单独命中不能说明题目就是这个题库题。
+ *  例如「AI 生成内容是否应享有著作权」含 AI 就被匹配到「AI 与就业」，
+ *  拆题结果全篇讲岗位替代——错配比不匹配更糟。 */
+const GENERIC_BANK_KEYS = new Set([
+  'ai', '教育', '学习', '写作', '思考', '数据', '内容', '创作', '推荐', '流量', '监控', '替代',
+])
+
 export function matchBank(t: string): BankEntry | null {
   const low = t.toLowerCase()
-  return BANK.find((b) => b.k.some((k) => low.includes(k.toLowerCase()))) || null
+  let best: BankEntry | null = null
+  let bs = 0
+  for (const b of BANK) {
+    const hits = b.k.filter((k) => low.includes(k.toLowerCase()))
+    if (!hits.length) continue
+    // 要么命中至少一个特定词，要么同时命中两个以上关键词，才算这道题的题库
+    const specific = hits.some((k) => !GENERIC_BANK_KEYS.has(k.toLowerCase()))
+    if (!specific && hits.length < 2) continue
+    const sc = hits.reduce((a, k) => a + Math.min(k.length, 4), 0)
+    if (sc > bs) { bs = sc; best = b }
+  }
+  return best
 }
 
 export function matchTheme(t: string): ThemeEntry | null {
@@ -328,7 +349,7 @@ export function engine(topic: string, side: Side, type: TopicType): EngineResult
   const bank = matchBank(topic)
   if (bank) {
     const s = bank[side]
-    return { def: s.def, std: s.std, pts: s.pts.slice(), val: s.val, quotes: s.q.slice(), src: '内置辩题库 · ' + bank.name }
+    return { def: s.def, std: s.std, pts: s.pts.slice(), val: s.val, quotes: (s.q ?? matchQuotes(topic)).slice(), src: '内置辩题库 · ' + bank.name }
   }
   const claim = claimOf(topic, side)
   const theme = matchTheme(topic)

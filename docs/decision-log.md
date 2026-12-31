@@ -1674,3 +1674,29 @@ minor——过快。此后规矩：**同一功能批次内的多次提交共用�
 小修/走查修复不 bump**，只有攒够一个有意义的批次才递增 minor。
 发布形式从 tag 升级为 tag + GitHub Release（notes 见 dist-releases/，
 首个合并发布为 [v1.37.0](https://github.com/hellobs/ai-debater/releases/tag/v1.37.0)）。
+
+---
+
+## 49. 备赛主区上移 + 拆题台崩溃/错配修复（2026-12-31，不 bump）
+
+**背景**　备赛模式六个板块全挤在 356px 左栏，右侧 2/3 是「材料对照视图」占位——
+素材库正反两栏被压到每行约 7 字、稿件材料 7 个透明边框 textarea 看不出能写。
+拆题台另有两个 bug：① 后补的 4 条辩题库（AI 与就业 / AI 与教育 / 隐私与便利 /
+算法与创作）缺 `q` 字段，`engine()` 的 `s.q.slice()` 抛 TypeError，无错误边界时
+整页白屏；② `matchBank` 用单关键词 `includes`，含 AI 的著作权辩题被错配到
+「AI 与就业」，拆题结果整篇讲岗位替代。
+
+**改动**
+- 备赛导航留左栏竖排（`PrepNav`），板块内容搬到右侧主区（`PrepBody`，tab 状态由 App 持有，
+  交接事件 `debater.prep-handoff` / `sparring-handoff` 的切页逻辑随 `PrepBody`）；
+  阅读栏限宽 940px；删除 `.prep-reserved` 占位块与其样式。
+- 稿件生成「材料」表单改两列网格（`.prep-form-grid`）；`.prep-card` 内 `field-input`
+  显边框（原先透明边框只适用于悬停才显的参谋列），字段标签从 11px 提到 12px。
+- `engine`：`BankEntry.q` 改可选，缺省回退 `matchQuotes(topic)`；`matchBank` 改打分——
+  泛词表（ai/教育/内容/创作…）单独命中不算，要求命中特定词或同时命中两个以上关键词。
+  回归用例钉住上面两条。
+- `ErrorBoundary` 包住 App：渲染出错显示原因 + 刷新/重试，不再整页白屏。
+
+**回归**　`npm test` · `tsc --noEmit` · `vite build` · 截图验收（浅/深/窄屏 · 拆题台、稿件生成、素材库）。
+
+**刻意没做的**　不动工具箱图标化（v1.37 的决定）；不发版、不 bump 版本号。
